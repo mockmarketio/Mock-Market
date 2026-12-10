@@ -34,7 +34,7 @@ button[onclick="sellStock()"] {
   color: #fff;
   box-shadow: 0 4px 14px rgba(239,68,68,0.3);
 }
-button[onclick="buyStock()"]:hover, button[onclick="sellStock()"]:hover {
+   button[onclick="buyStock()"]:hover, button[onclick="sellStock()"]:hover {
   filter: brightness(1.1);
   transform: translateY(-1px);
 }

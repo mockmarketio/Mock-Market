@@ -9,6 +9,22 @@ let portfolio = {};
 //   AAPL: { shares: 2, totalCost: 350 }
 // }
 let username = prompt("Enter Username:") || "guest";
+function save() {
+const data = {balence ,portfolio, trades};
+locaLStorage.setitem("Mock Market_" + username, JSON.stringify(data)); 
+}
+function loadData() {
+  const saved =
+  JSON.parse(localStorage.getitem("MockMarket_ + username"));
+  if(saved) {
+    balence = saved.balence;
+    portfolio = saved.portfolio;
+    trades = saved.trades || [];
+  }
+  updateUI();
+  }
+  loadData()
+  saveData();
 let currentSymbol = null;
 let currentPrice = null;
 
@@ -83,6 +99,7 @@ function buyStock() {
 
   updateUI();
 }
+saveData();
 // ===== SELL STOCK =====
 function sellStock() {
   if (!currentSymbol || !portfolio[currentSymbol]) {
@@ -102,6 +119,7 @@ function sellStock() {
 
   updateUI();
 }
+saveData();
 // ===== UPDATE UI =====
 function updateUI() {
   document.getElementById("balance").textContent =
