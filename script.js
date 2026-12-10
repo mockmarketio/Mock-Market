@@ -9,13 +9,13 @@ let portfolio = {};
 //   AAPL: { shares: 2, totalCost: 350 }
 // }
 let username = prompt("Enter Username:") || "guest";
-function save() {
-const data = {balence ,portfolio, trades};
-locaLStorage.setitem("Mock Market_" + username, JSON.stringify(data)); 
+function saveData() {
+const data = {balance ,portfolio, trades};
+locaLStorage.setItem("Mock Market_ + username", JSON.stringify(data)); 
 }
 function loadData() {
   const saved =
-  JSON.parse(localStorage.getitem("MockMarket_ + username"));
+  JSON.parse(localStorage.getItem("MockMarket_ + username"));
   if(saved) {
     balence = saved.balence;
     portfolio = saved.portfolio;
