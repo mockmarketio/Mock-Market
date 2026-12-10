@@ -98,8 +98,8 @@ function buyStock() {
   portfolio[currentSymbol].totalCost += currentPrice;
 
   updateUI();
+  saveData();
 }
-saveData();
 // ===== SELL STOCK =====
 function sellStock() {
   if (!currentSymbol || !portfolio[currentSymbol]) {
@@ -118,8 +118,9 @@ function sellStock() {
   }
 
   updateUI();
+  saveData();
 }
-saveData();
+
 // ===== UPDATE UI =====
 function updateUI() {
   document.getElementById("balance").textContent =
