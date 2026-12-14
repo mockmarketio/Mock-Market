@@ -1,6 +1,5 @@
 // ===== API KEY (THIS MUST BE AT THE VERY TOP) =====
 const API_KEY = "d63nie1r01ql6dj0ootgd63nie1r01ql6dj0oou0";
-
 // ===== GLOBAL STATE =====
 let balance = 10000;
 let portfolio = {};
@@ -8,61 +7,148 @@ let portfolio = {};
 // {
 //   AAPL: { shares: 2, totalCost: 350 }
 // }
+let trades = [];
+let prices = {}; // last known price per stock, e.g. prices.AAPL = 231.5
+
 let username = prompt("Enter Username:") || "guest";
-function saveData() {
-const data = {balance ,portfolio, trades};
-locaLStorage.setItem("Mock Market_ + username", JSON.stringify(data)); 
+
+function storageKey() {
+  // Demo mode gets its OWN save slot. Fake prices and pretend trades
+  // stay out of the real save, and the other way around.
+  return (QUOTE_SERVER ? "MockMarket_" : "MockMarketDemo_") + username;
 }
+
+function saveData() {
+  const data = { username, balance, portfolio, trades, prices };
+  localStorage.setItem(storageKey(), JSON.stringify(data));
+}
+
 function loadData() {
-  const saved =
-  JSON.parse(localStorage.getItem("MockMarket_ + username"));
-  if(saved) {
-    balence = saved.balence;
-    portfolio = saved.portfolio;
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(storageKey()));
+  } catch (e) {
+    saved = null;
+  }
+
+  // The old broken version tried to save under keys with no username in
+  // them. Those saves can't be tied to any one username, so they are NOT
+  // adopted into anyone's account. They are left untouched, just in case.
+  if (saved && saved.username && saved.username !== username) {
+    saved = null; // belongs to a different username on a shared browser
+  }
+
+  if (saved) {
+    if (typeof saved.balance === "number") balance = saved.balance;
+    portfolio = saved.portfolio || {};
     trades = saved.trades || [];
+    prices = saved.prices || {};
   }
   updateUI();
-  }
-  loadData()
-  saveData();
+}
+
+// Wait until the page is fully loaded before reading saved data,
+// otherwise the script runs before the elements exist and crashes.
+window.addEventListener("DOMContentLoaded", function () {
+  loadData();
+});
+
 let currentSymbol = null;
 let currentPrice = null;
+let searchSeq = 0; // newest search wins; older in-flight searches are ignored
 
-// ===== LOAD STOCK (LIVE PRICE) =====
+// Symbols come from typed input and saved data, so escape them before
+// putting them into innerHTML.
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Stock symbols only: starts with a letter, then letters, numbers,
+// dot or dash, up to 12 characters total.
+function looksLikeSymbol(symbol) {
+  return /^[A-Z][A-Z0-9.-]{0,11}$/.test(symbol);
+}
+
+// Deterministic fake price for demo mode, $20.00 - $500.00.
+function demoPrice(symbol) {
+  let h = 0;
+  for (let i = 0; i < symbol.length; i++) {
+    h = (h * 31 + symbol.charCodeAt(i)) % 100000;
+  }
+  return 20 + (h % 48000) / 100;
+}
+
+// ===== LOAD STOCK =====
 async function loadStock() {
-  try {
-    const symbol = document.getElementById("symbol").value.trim().toUpperCase();
+  // Every new search attempt (even a blank or invalid one) cancels the
+  // last one: clear what can be traded on and wipe the old price, so a
+  // slow or failed search can never leave a stale stock ready to trade.
+  const mySeq = ++searchSeq;
+  currentSymbol = null;
+  currentPrice = null;
+  document.getElementById("price").textContent = "";
+  document.getElementById("feedback").textContent = "";
 
-    if (!symbol) {
-      alert("Type a stock symbol like AAPL");
+  const symbol = document.getElementById("symbol").value.trim().toUpperCase();
+
+  if (!symbol) {
+    alert("Type a stock symbol like AAPL");
+    return;
+  }
+
+  if (!looksLikeSymbol(symbol)) {
+    alert("That doesn't look like a stock symbol. Try one like AAPL.");
+    return;
+  }
+
+  // Demo mode: no quote server set up yet. Clearly labeled fake price,
+  // everything else (buy, sell, portfolio, saving) works, saved separately.
+  if (!QUOTE_SERVER) {
+    currentSymbol = symbol;
+    currentPrice = demoPrice(symbol);
+    prices[symbol] = currentPrice;
+
+    document.getElementById("price").textContent =
+      "DEMO " + symbol + ": $" + currentPrice.toFixed(2);
+
+    document.getElementById("feedback").textContent =
+      "Demo mode: fake price, not a live quote. Set up quote-server.js for live prices.";
+
+    updateUI();
+    saveData();
+    return;
+  }
+
+  try {
+    const res = await fetch(
+      QUOTE_SERVER + "/quote?symbol=" + encodeURIComponent(symbol)
+    );
+    const data = await res.json();
+
+    // A newer search started while this one was in flight: drop this result.
+    if (mySeq !== searchSeq) return;
+
+    if (data && data.error) {
+      document.getElementById("feedback").textContent =
+        "Quote server: " + data.error;
       return;
     }
 
-    const url =
-      "https://finnhub.io/api/v1/quote?symbol=" +
-      symbol +
-      "&token=" +
-      API_KEY;
-    const res = await fetch(url);
-    const data = await res.json();
-
-    const profileUrl =
-      "https://finnhub.io/api/v1/stock/profile2?symbol=" +
-      symbol +
-      "&token=" +
-      API_KEY;
-    const res2 = await fetch(profileUrl);
-    const data2 = await res2.json();
-
-    if (!data || typeof data.c !== "number" || data.c === 0) {
-      alert("No live price returned. Check symbol or API key.");
+    if (!data || typeof data.price !== "number") {
+      document.getElementById("feedback").textContent =
+        "No price returned for " + symbol + ". Check the symbol.";
       return;
     }
 
     currentSymbol = symbol;
-    currentPrice = data.c;
+    currentPrice = data.price;
+    prices[symbol] = data.price;
 
-    const companyName = data2.name || symbol;
+    const companyName = data.name || symbol;
 
     document.getElementById("price").textContent =
       companyName + " (" + symbol + "): $" + currentPrice.toFixed(2);
@@ -70,17 +156,22 @@ async function loadStock() {
     document.getElementById("feedback").textContent =
       "Live price loaded";
 
+    updateUI();
+    saveData();
   } catch (err) {
+    if (mySeq !== searchSeq) return; // a newer search already took over
     console.error("loadStock error:", err);
-    alert("Error loading stock. Check console.");
+    document.getElementById("feedback").textContent =
+      "Error loading stock: " + err.message;
   }
 }
+
 // ===== BUY STOCK =====
 function buyStock() {
   if (!currentSymbol || !currentPrice) {
     alert("Search for a stock first");
     return;
-  } 
+  }
   if (balance < currentPrice) {
     alert("Not enough Mock Money to buy this!");
     return;
@@ -100,10 +191,11 @@ function buyStock() {
   updateUI();
   saveData();
 }
+
 // ===== SELL STOCK =====
 function sellStock() {
   if (!currentSymbol || !portfolio[currentSymbol]) {
-    alert("You don’t own this stock");
+    alert("You don't own this stock");
     return;
   }
 
@@ -142,37 +234,50 @@ function updateUI() {
   for (let symbol in portfolio) {
     const stock = portfolio[symbol];
     const avgPrice = stock.totalCost / stock.shares;
-    const profit = (currentPrice - avgPrice) * stock.shares;
-    const percent = (profit / stock.totalCost) * 100;
-
-    totalProfit += profit;
-    totalInvested += stock.totalCost;
-
-    const sign = profit >= 0 ? "+" : "";
 
     html += `
       <div style="margin-bottom: 12px;">
-        <strong>${symbol}</strong><br>
+        <strong>${escapeHtml(symbol)}</strong><br>
         Shares: ${stock.shares}<br>
         Avg Price: $${avgPrice.toFixed(2)}<br>
-        P/L: ${sign}$${profit.toFixed(2)} (${sign}${percent.toFixed(2)}%)
-      </div>
     `;
+
+    // Each stock uses ITS OWN last looked-up price, so owning more
+    // than one stock doesn't mix up the gain math.
+    if (typeof prices[symbol] === "number") {
+      const profit = (prices[symbol] - avgPrice) * stock.shares;
+      const percent = (profit / stock.totalCost) * 100;
+      const sign = profit >= 0 ? "+" : "";
+
+      totalProfit += profit;
+      totalInvested += stock.totalCost;
+
+      html += `P/L: ${sign}$${profit.toFixed(2)} (${sign}${percent.toFixed(2)}%)\n`;
+    } else {
+      html += `P/L: search this stock to update\n`;
+    }
+
+    html += `</div>`;
   }
 
-  const totalPercent = (totalProfit / totalInvested) * 100;
-  const totalSign = totalProfit >= 0 ? "+" : "";
+  if (totalInvested > 0) {
+    const totalPercent = (totalProfit / totalInvested) * 100;
+    const totalSign = totalProfit >= 0 ? "+" : "";
 
-  totalPLDiv.textContent =
-    `Total P/L: ${totalSign}$${totalProfit.toFixed(2)} (${totalSign}${totalPercent.toFixed(2)}%)`;
+    totalPLDiv.textContent =
+      `Total P/L: ${totalSign}$${totalProfit.toFixed(2)} (${totalSign}${totalPercent.toFixed(2)}%)`;
+  } else {
+    totalPLDiv.textContent = "Total P/L: search your stocks to update";
+  }
 
   portfolioDiv.innerHTML = html;
 }
+
 // ===== STOCK MARKET CHALLENGES =====
 const questions = [
   {
-  q: "What hours are the Stock Exchange open?",
-    options:  [
+    q: "What hours are the Stock Exchange open?",
+    options: [
       "9:30 am to 4:00 pm",
       "10:45 am to 530 pm",
       "11:00 am to 330 pm"
@@ -181,7 +286,7 @@ const questions = [
     reward: 750 },
   {
     q: "What does a bull market mean?",
-    options:  [
+    options: [
       "A market where stocks are rising or are expected to rise",
       "A market where stocks are falling",
       "A low point in the market so you should buy while its low"
@@ -190,7 +295,7 @@ const questions = [
     reward: 750 },
   {
     q: "When is the best time to buy a stock?",
-    options:  [
+    options: [
       "When it's at it's peak and going up",
       "When it's flat and barely doing anything",
       "When it's low and at a dip"
@@ -198,7 +303,7 @@ const questions = [
     correct: 2,
     reward: 750 },
   {
-      q: "What does owning a stock mean?",
+    q: "What does owning a stock mean?",
     options: [
       "You own part of a company",
       "You loan money to the government",
@@ -206,11 +311,11 @@ const questions = [
     ],
     correct: 0,
     reward: 750 },
-  
+
   {
     q: "What usually reduces investment risk?",
     options: [
-     "Buying one stock",
+      "Buying one stock",
       "Diversification",
       "Selling at a dip"
     ],
@@ -264,12 +369,13 @@ function answerQuestion(choice) {
   if (choice === currentQuestion.correct) {
     balance += currentQuestion.reward;
     updateUI();
+    saveData();
 
     document.getElementById("challengeResult").textContent =
-      `✅ Correct 750$ +$${currentQuestion.reward}`;
+      `✅ Correct! +$${currentQuestion.reward}`;
   } else {
     document.getElementById("challengeResult").textContent =
-      "❌ Incorrect. Try again."; 
+      "❌ Incorrect. Try again.";
   }
 
   currentQuestion = null;
