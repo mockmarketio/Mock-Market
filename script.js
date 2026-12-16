@@ -11,13 +11,13 @@ let username = prompt("Enter Username:") || "guest";
 let trades = [];
 function saveData() {
 const data = {balance ,portfolio, trades};
-localStorage.setItem("Mock Market_ + username", JSON.stringify(data)); 
+localStorage.setItem("Mock Market_" + username, JSON.stringify(data)); 
 }
 function loadData() {
   let saved = null;
   try {
     saved =
-    JSON.parse(localStorage.getItem("MockMarket_ + username"));
+    JSON.parse(localStorage.getItem("MockMarket_" + username));
   } catch (err) {
     console.error("Saved data was unreadable, starting fresh:", err);
     saved = null;
