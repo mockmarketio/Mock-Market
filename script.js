@@ -3,15 +3,31 @@ const API_KEY = "d63nie1r01ql6dj0ootgd63nie1r01ql6dj0oou0";
 // ===== GLOBAL STATE =====
 let balance = 10000;
 let portfolio = {};
+let badges = [];
+const BADGES = [
+  {
+    name: "Market Mogul", description: "You are up 2500$!", profit: 2500
+  },
+  {
+    name: "Question Genius", description: "You got 10 questions correct in a row!", questions: 10
+  },
+  {
+    name: "Diversified", description: "You own more than 4 different stocks", stocks: 4
+  },
+  {
+    name: "Green Day", description: "All of your stocks are up today!", allUp: true
+  }
+]
 // portfolio example:
-// {
+// {?
+///////////////////////////////////////////
 //   AAPL: { shares: 2, totalCost: 350 }
 // }
 let username = prompt("Enter Username:") || "guest";
 let trades = [];
 function saveData() {
 const data = {balance ,portfolio, trades};
-localStorage.setItem("Mock Market_" + username, JSON.stringify(data)); 
+localStorage.setItem("MockMarket_" + username, JSON.stringify(data)); 
 }
 function loadData() {
   let saved = null;
@@ -194,6 +210,16 @@ const questions = [
     ],
     correct: 0,
     reward: 750 },
+   {
+    q: "What is a portfolio?",
+    options:  [
+      "A trading fee",
+      "A stock advice app",
+      "A place to see all the stocks you own"
+    ],
+    correct: 2,
+    reward:  750 },
+
   {
     q: "What does a bull market mean?",
     options:  [
