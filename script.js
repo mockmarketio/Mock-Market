@@ -285,7 +285,7 @@ const questions = [
     reward: 750
   },
   {
-    q: " Which index tracks 500 of the largest publicly traded U.S. companies?",
+    q: "Which index tracks 500 of the largest publicly traded U.S. companies?",
     options: [
       "Dow Jones",
       "S&P 500",
@@ -293,6 +293,16 @@ const questions = [
     ],
     correct: 1,
     reward: 750
+  },
+  {
+  q: "What is Wall Street?",
+  options: [
+    "A street in New York where the stock exchange is, used to mean the whole finance world",
+    "A wall built around the stock market",
+    "A type of stock you can buy"
+  ],
+  correct: 0,
+  reward: 750
   }
 ];
 
