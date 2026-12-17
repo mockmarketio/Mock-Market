@@ -16,6 +16,12 @@ const BADGES = [
   },
   {
     name: "Green Day", description: "All of your stocks are up today!", allUp: true
+  },
+  {
+    name: "Money Making tycoon", desciption: "You're portfolio is worth 20,000$!", profit: 20000
+  },
+  {
+    name: "Wall Street Rookie", description: "You made your first trade", stocks: 1
   }
 ]
 // portfolio example:
@@ -272,12 +278,22 @@ const questions = [
     q: "Long-term investors usually focus on:",
     options: [
       "Daily price changes",
-      "Company growth",
-      "Market rumors"
+      "Selling if the stock goes down",
+      "Company growth"
     ],
-    correct: 1,
+    correct: 2,
     reward: 750
-  }
+  },
+  {
+    q: " Which index tracks 500 of the largest publicly traded U.S. companies?",
+    options: [
+      "Dow Jones",
+      "S&P 500",
+      "Russell 2000"
+    ],
+    correct: 1,
+    reward: 750
+  }
 ];
 
 let currentQuestion = null;
