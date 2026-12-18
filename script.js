@@ -295,7 +295,7 @@ const questions = [
     reward: 750
   },
   {
-  q: "What is Wall Street?",
+    q: "What is Wall Street?",
   options: [
     "A street in New York where the stock exchange is, used to mean the whole finance world",
     "A wall built around the stock market",
