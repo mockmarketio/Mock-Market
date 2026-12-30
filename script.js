@@ -3,6 +3,26 @@ const API_KEY = "d63nie1r01ql6dj0ootgd63nie1r01ql6dj0oou0";
 // ===== GLOBAL STATE =====
 let balance = 10000;
 let portfolio = {};
+
+let gems = 0;
+
+function loadGems() {
+  const saved = localStorage.getItem("MockMarket_gems");
+  if (saved !== null) {
+    gems = Number(saved) || 0;
+  }
+  updateGemDisplay();
+}
+
+function saveGems() {
+  localStorage.setItem("MockMarket_gems", String(gems));
+}
+
+function updateGemDisplay() {
+  document.getElementById("gemBalance").textContent = gems + " gems";
+}
+
+loadGems();
 let badges = [];
 const BADGES = [
   {
