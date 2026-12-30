@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chest Shop | Mock Market</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .chest-shop { max-width: 560px; margin: 24px auto; padding: 0 8px; text-align: center; font-family: Georgia, serif; }
+    .chest-shop h1 { margin: 0; font-size: clamp(38px, 9vw, 58px); }
+    .chest-shop h2 { margin: 0 0 6px; }
+    .chest-shop p { margin: 6px 0 12px; }
+    .chest-shop a { display: inline-block; margin-bottom: 16px; }
+    .chest-shop .muted { color: #b4c0d1; }
+    .chest-wallet { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px 0; padding: 10px 16px; border: 1px solid #314765; border-radius: 24px; background: #111f33; font-weight: bold; }
+    .chest-panel { padding: 14px; background: #111827; border: 1px solid #2d3d56; border-radius: 16px; }
+    .chest-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+    .chest-tile { display: flex; flex-direction: column; align-items: stretch; padding: 10px; border: 1px solid #314765; border-radius: 14px; background: #0d1626; }
+    .chest-tile h3 { margin: 6px 0 0; font-size: clamp(17px, 4vw, 22px); }
+    .chest-gold, .chest-win { border-color: #e8b133; background: linear-gradient(#302510, #111827 80%); }
+    .chest-tile img, .chest-win img { display: block; width: 100%; max-width: 190px; height: auto; margin: 0 auto; }
+    .chest-shop button { padding: 8px; min-height: 44px; border: 0; border-radius: 9px; background: #c8f169; color: #0b1c2d; font: bold 15px Georgia, serif; cursor: pointer; }
+    .chest-tile button { margin-top: auto; }
+    .chest-shop button:disabled { background: #374458; color: #d4dbe6; cursor: default; }
+    .chest-shop progress { width: 100%; accent-color: #38d6f5; }
+    .chest-odds { margin-top: 12px; color: #b4c0d1; font-size: 14px; }
+    .chest-odds summary { cursor: pointer; }
+    .chest-shop .chest-win { margin-top: 14px; }
+    .chest-shop .chest-win p { margin-bottom: 0; font-size: 20px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <main class="chest-shop">
+    <a class="chest-link" href="index.html">← Back to trading</a>
+    <h1 class="tagline">Practice it.<br><span class="lime">Trade it.</span></h1>
+    <div class="chest-wallet">
+      <span id="balance">Balance: $10,000</span>
+      <span id="gemBalance">0 💎</span>
+    </div>
+    <section class="chest-panel">
+      <h2>Chest Shop</h2>
+      <p class="muted">Open a chest for random mock cash or gems.</p>
+      <div class="chest-grid">
+        <div class="chest-tile">
+          <img src="daily-chest.png" alt="" width="334" height="271">
+          <h3>Daily Chest</h3>
+          <p class="muted">1 free every day</p>
+          <button id="dailyButton" onclick="openChest(false)">Open Free</button>
+        </div>
+        <div class="chest-tile chest-gold">
+          <img src="gold-chest.png" alt="" width="334" height="272">
+          <h3>Gold Chest</h3>
+          <p class="muted">600 💎</p>
+          <progress id="goldProgress" value="0" max="600" aria-label="Gems toward Gold Chest"></progress>
+          <p class="muted" id="goldCount">0 / 600</p>
+          <button id="goldButton" onclick="openChest(true)">Open for 600 💎</button>
+        </div>
+      </div>
+      <p>100 gems = $250 mock money</p>
+      <button id="gemButton" onclick="buyGems()">Buy 100 gems</button>
+      <details class="chest-odds">
+        <summary>Prizes and odds</summary>
+        <p>Daily: 50 gems or $100, each 50%.</p>
+        <p>Gold: 300 gems, $1,000, $1,500, or $2,500, each 25%.</p>
+      </details>
+      <p id="chestStatus" role="status"></p>
+    </section>
+    <section class="chest-panel chest-win" id="winPanel" hidden>
+      <img src="open-chest.png" alt="" width="406" height="367">
+      <h2>You won!</h2>
+      <p id="prizeText" class="lime"></p>
+    </section>
+  </main>
+  <script src="script.js"></script>
+  <script>
+    function chestDay() {
+      const today = new Date();
+      return [today.getFullYear(), today.getMonth() + 1, today.getDate()].join("-");
+    }
+
+    function updateChestShop() {
+      const daily = document.getElementById("dailyButton");
+      const gold = document.getElementById("goldButton");
+      const gemButton = document.getElementById("gemButton");
+      daily.disabled = lastDailyChest === chestDay();
+      daily.textContent = daily.disabled ? "Opened today" : "Open Free";
+      gold.disabled = gems < 600;
+      gold.textContent = gold.disabled ? "Need " + (600 - gems) + " more" : "Open for 600 💎";
+      document.getElementById("goldProgress").value = Math.min(gems, 600);
+      document.getElementById("goldCount").textContent = Math.min(gems, 600) + " / 600";
+      gemButton.disabled = balance < 250;
+      gemButton.textContent = gemButton.disabled ? "Need $250 mock money" : "Buy 100 gems";
+    }
+
+    function buyGems() {
+      loadData();
+      if (balance < 250) return;
+      balance -= 250;
+      gems += 100;
+      saveData();
+      updateUI();
+      updateChestShop();
+      document.getElementById("chestStatus").textContent = "Bought 100 gems for $250 mock money.";
+    }
+
+    function openChest(isGold) {
+      loadData();
+      const today = chestDay();
+      if (isGold && gems < 600) return;
+      if (!isGold && lastDailyChest === today) return;
+      if (isGold) gems -= 600;
+      else lastDailyChest = today;
+
+      // Each pair is [mock cash, gems]. Every pair in a chest has the same odds.
+      const prizes = isGold ? [[0, 300], [1000, 0], [1500, 0], [2500, 0]] : [[0, 50], [100, 0]];
+      const [cashPrize, gemPrize] = prizes[Math.floor(Math.random() * prizes.length)];
+      balance += cashPrize;
+      gems += gemPrize;
+      saveData();
+      updateUI();
+      updateChestShop();
+      const text = cashPrize ? "+$" + cashPrize.toLocaleString() + " mock money" : "+" + gemPrize + " 💎";
+      document.getElementById("prizeText").textContent = text;
+      document.getElementById("winPanel").hidden = false;
+      document.getElementById("chestStatus").textContent = (isGold ? "Gold Chest: " : "Daily Chest: ") + text + " added.";
+    }
+
+    updateChestShop();
+    window.addEventListener("pageshow", () => { loadData(); updateChestShop(); });
+    window.addEventListener("storage", () => { loadData(); updateChestShop(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) updateChestShop(); });
+    setInterval(updateChestShop, 15000); // Lets the free button turn back on at local midnight.
+  </script>
+</body>
+</html>
