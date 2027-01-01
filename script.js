@@ -4,6 +4,7 @@ const API_KEY = "d63nie1r01ql6dj0ootgd63nie1r01ql6dj0oou0";
 let balance = 10000;
 let portfolio = {};
 let gems = 0;
+let lastDailyChest = "";
 function updateGemDisplay() {
   const el = document.getElementById("gemBalance");
   if (el) {
@@ -39,7 +40,7 @@ const BADGES = [
 let username = prompt("Enter Username:") || "guest";
 let trades = [];
 function saveData() {
-const data = {balance ,portfolio, trades, gems};
+const data = {balance ,portfolio, trades, gems, lastDailyChest };
 localStorage.setItem("MockMarket_" + username, JSON.stringify(data)); 
 }
 function loadData() {
@@ -53,6 +54,7 @@ function loadData() {
   }
   if(saved) {
     gems = saved.gems || 0;
+    lastDailyChest = saved.lastDailyChest || "";
     if (typeof saved.balance === "number") {
       balance = saved.balance;
     }
@@ -169,6 +171,7 @@ function sellStock() {
 // ===== UPDATE UI =====
 function updateUI() {
   updateGemDisplay();
+  if (!document.getElementById("portfolio")) return;
   document.getElementById("balance").textContent =
     "Balance: $" + balance.toFixed(2);
 
