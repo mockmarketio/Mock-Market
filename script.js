@@ -3,6 +3,7 @@ const API_KEY = "d63nie1r01ql6dj0ootgd63nie1r01ql6dj0oou0";
 // ===== GLOBAL STATE =====
 let balance = 10000;
 let portfolio = {};
+let gems = 0;
 function updateGemDisplay() {
   const el = document.getElementById("gemBalance");
   if (el) {
@@ -38,7 +39,7 @@ const BADGES = [
 let username = prompt("Enter Username:") || "guest";
 let trades = [];
 function saveData() {
-const data = {balance ,portfolio, trades};
+const data = {balance ,portfolio, trades, gems};
 localStorage.setItem("MockMarket_" + username, JSON.stringify(data)); 
 }
 function loadData() {
@@ -51,6 +52,7 @@ function loadData() {
     saved = null;
   }
   if(saved) {
+    gems = saved.gems || 0;
     if (typeof saved.balance === "number") {
       balance = saved.balance;
     }
@@ -166,6 +168,7 @@ function sellStock() {
 
 // ===== UPDATE UI =====
 function updateUI() {
+  updateGemDisplay();
   document.getElementById("balance").textContent =
     "Balance: $" + balance.toFixed(2);
 
@@ -221,7 +224,7 @@ const questions = [
       "11:00 am to 330 pm"
     ],
     correct: 0,
-    reward: 750 },
+    reward: 500 },
    {
     q: "What is a portfolio?",
     options:  [
@@ -230,7 +233,7 @@ const questions = [
       "A place to see all the stocks you own"
     ],
     correct: 2,
-    reward:  750 },
+    reward:  500 },
 
   {
     q: "What does a bull market mean?",
@@ -240,7 +243,7 @@ const questions = [
       "A low point in the market so you should buy while its low"
     ],
     correct: 0,
-    reward: 750 },
+    reward: 500 },
   {
     q: "When is the best time to buy a stock?",
     options:  [
@@ -249,7 +252,7 @@ const questions = [
       "When it's low and at a dip"
     ],
     correct: 2,
-    reward: 750 },
+    reward: 500 },
   {
       q: "What does owning a stock mean?",
     options: [
@@ -258,7 +261,7 @@ const questions = [
       "You get guaranteed profit"
     ],
     correct: 0,
-    reward: 750 },
+    reward: 500 },
   
   {
     q: "What usually reduces investment risk?",
@@ -268,7 +271,7 @@ const questions = [
       "Selling at a dip"
     ],
     correct: 1,
-    reward: 750 }
+    reward: 500 }
   ,
   {
     q: "What is a dividend?",
@@ -278,7 +281,7 @@ const questions = [
       "A trading fee"
     ],
     correct: 0,
-    reward: 750
+    reward: 500
   },
   {
     q: "Long-term investors usually focus on:",
@@ -288,7 +291,7 @@ const questions = [
       "Company growth"
     ],
     correct: 2,
-    reward: 750
+    reward: 500
   },
   {
     q: "Which index tracks 500 of the largest publicly traded U.S. companies?",
@@ -298,7 +301,7 @@ const questions = [
       "Russell 2000"
     ],
     correct: 1,
-    reward: 750
+    reward: 500
   },
   {
     q: "What is Wall Street?",
@@ -308,7 +311,7 @@ const questions = [
     "A type of stock you can buy"
   ],
   correct: 0,
-  reward: 750
+  reward: 500
   }
 ];
 

@@ -50,3 +50,4 @@ button[onclick="sellStock()"] {
 .tagline .lime {
   color: #c8f169;
 }
+#gemBalance { color: #c8f169; font-size: 18px; font-weight: bold; }
