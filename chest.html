@@ -39,7 +39,7 @@
     </div>
     <section class="chest-panel">
       <h2>Chest Shop</h2>
-      <p class="muted">Open a chest for random mock cash or gems.</p>
+      <p class="muted">Open a chest for random mock cash, gems, or shares.</p>
       <div class="chest-grid">
         <div class="chest-tile">
           <img src="daily-chest.png" alt="" width="334" height="271">
@@ -60,8 +60,9 @@
       <button id="gemButton" onclick="buyGems()">Buy 100 gems</button>
       <details class="chest-odds">
         <summary>Prizes and odds</summary>
-        <p>Daily: 50 gems or $100, each 50%.</p>
-        <p>Gold: 300 gems, $1,000, $1,500, or $2,500, each 25%.</p>
+        <p>Daily: 50 gems, $100, or 1 share, each 1 in 3.</p>
+        <p>Gold: 300 gems, $1,000, $1,500, $2,500, or 3 shares, each 20%.</p>
+        <p>Shares are AAPL, MSFT, NVDA, or TSLA at the live price.</p>
       </details>
       <p id="chestStatus" role="status"></p>
     </section>
@@ -78,7 +79,10 @@
       return [today.getFullYear(), today.getMonth() + 1, today.getDate()].join("-");
     }
 
+    let opening = false; // Stops a second tap while a chest is still opening.
+
     function updateChestShop() {
+      document.getElementById("balance").textContent = "Balance: $" + balance.toFixed(2);
       const daily = document.getElementById("dailyButton");
       const gold = document.getElementById("goldButton");
       const gemButton = document.getElementById("gemButton");
@@ -103,7 +107,8 @@
       document.getElementById("chestStatus").textContent = "Bought 100 gems for $250 mock money.";
     }
 
-    function openChest(isGold) {
+    async function openChest(isGold) {
+      if (opening) return;
       loadData();
       const today = chestDay();
       if (isGold && gems < 600) return;
@@ -111,15 +116,43 @@
       if (isGold) gems -= 600;
       else lastDailyChest = today;
 
-      // Each pair is [mock cash, gems]. Every pair in a chest has the same odds.
-      const prizes = isGold ? [[0, 300], [1000, 0], [1500, 0], [2500, 0]] : [[0, 50], [100, 0]];
-      const [cashPrize, gemPrize] = prizes[Math.floor(Math.random() * prizes.length)];
+      opening = true;
+      saveData(); // Use up the chest first, so reloading can't re-roll it.
+
+      // Each prize is [mock cash, gems, shares]. Every prize in a chest has the same odds.
+      const prizes = isGold ? [[0, 300, 0], [1000, 0, 0], [1500, 0, 0], [2500, 0, 0], [0, 0, 3]] : [[0, 50, 0], [100, 0, 0], [0, 0, 1]];
+      let [cashPrize, gemPrize, sharePrize] = prizes[Math.floor(Math.random() * prizes.length)];
+
+      const stocks = ["AAPL", "MSFT", "NVDA", "TSLA"];
+      const symbol = stocks[Math.floor(Math.random() * stocks.length)];
+      let price = 0;
+      if (sharePrize) {
+        try {
+          const res = await fetch("https://finnhub.io/api/v1/quote?symbol=" + symbol + "&token=" + API_KEY, { signal: AbortSignal.timeout(8000) });
+          price = (await res.json()).c;
+        } catch (err) {
+          console.error("Share price lookup failed:", err);
+        }
+        if (!price) { // No price, so give cash instead.
+          sharePrize = 0;
+          cashPrize = isGold ? 1000 : 100;
+        }
+      }
+
+      loadData();
       balance += cashPrize;
       gems += gemPrize;
+      let text = cashPrize ? "+$" + cashPrize.toLocaleString() + " mock money" : "+" + gemPrize + " 💎";
+      if (sharePrize) {
+        if (!portfolio[symbol]) portfolio[symbol] = { shares: 0, totalCost: 0 };
+        portfolio[symbol].shares += sharePrize;
+        portfolio[symbol].totalCost += price * sharePrize;
+        text = "+" + sharePrize + " " + symbol + (sharePrize > 1 ? " shares" : " share");
+      }
       saveData();
+      opening = false;
       updateUI();
       updateChestShop();
-      const text = cashPrize ? "+$" + cashPrize.toLocaleString() + " mock money" : "+" + gemPrize + " 💎";
       document.getElementById("prizeText").textContent = text;
       document.getElementById("winPanel").hidden = false;
       document.getElementById("chestStatus").textContent = (isGold ? "Gold Chest: " : "Daily Chest: ") + text + " added.";
